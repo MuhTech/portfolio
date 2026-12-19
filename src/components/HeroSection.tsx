@@ -99,7 +99,7 @@ export function HeroSection({onExploreWork, onLetsTalk}: HeroSectionProps) {
                   alt={SITE_INFO.portraitAlt}
                   fallbackTitle={SITE_INFO.fullName}
                   loading="eager"
-                  className="aspect-[3/4] w-full"
+                  className="aspect-square w-full"
                   imgClassName="h-full w-full object-cover object-top transition-transform duration-700 hover:scale-[1.02]"
                 />
                 <div

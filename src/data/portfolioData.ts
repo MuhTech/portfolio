@@ -4,7 +4,7 @@
  * Set `isPlaceholder: false` on any social link once you add its real URL so it appears publicly.
  */
 
-import heroPortraitImage from '../assets/images/hero_portrait_mk_1797695052995.webp';
+import heroPortraitImage from '../assets/images/muharami_portrait.webp';
 import foundixImage from '../assets/images/project_foundix_1797695055510.webp';
 import kazilinkImage from '../assets/images/project_kazilink_1797695053902.webp';
 import muhgraphixImage from '../assets/images/project_muhgraphix_1797695055164.webp';
@@ -73,7 +73,7 @@ export const SITE_INFO = {
     'Available for international freelance projects, remote roles, and creative collaborations.',
   locationLabel: 'Based in Tanzania · Working Worldwide',
   portraitImage: heroPortraitImage,
-  portraitAlt: 'Editorial studio portrait for Muharami Kapera',
+  portraitAlt: 'Portrait of Muharami Kapera',
   copyrightYear: new Date().getFullYear(),
 };
 
