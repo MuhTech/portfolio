@@ -9,18 +9,48 @@ interface ProjectDetailModalProps {
   onInquire: (subject: string) => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function ProjectDetailModal({project, onClose, onInquire}: ProjectDetailModalProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!project) return;
     const previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose();
+        return;
+      }
+
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusable = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusable.length === 0) {
+          event.preventDefault();
+          return;
+        }
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+
+        if (event.shiftKey && (active === first || !dialogRef.current.contains(active))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (active === last || !dialogRef.current.contains(active))) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
+
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
@@ -44,6 +74,7 @@ export function ProjectDetailModal({project, onClose, onInquire}: ProjectDetailM
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         className="relative max-h-[90vh] w-full max-w-[920px] overflow-y-auto rounded-sm border border-[#F5F3EF]/12 bg-[#151519] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >

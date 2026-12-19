@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {ArrowUpRight, Menu, X} from 'lucide-react';
 import {MonogramLogo} from './MonogramLogo';
 
@@ -18,6 +18,9 @@ export const NAV_LINKS: NavLink[] = [
   {id: 'contact', label: 'Contact', href: '#contact'},
 ];
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 interface NavbarProps {
   onOpenInquiry: () => void;
 }
@@ -26,6 +29,10 @@ export function Navbar({onOpenInquiry}: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
+  const headerRef = useRef<HTMLElement | null>(null);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const firstMobileLinkRef = useRef<HTMLAnchorElement | null>(null);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -55,23 +62,58 @@ export function Navbar({onOpenInquiry}: NavbarProps) {
   }, []);
 
   useEffect(() => {
-    if (!isMobileMenuOpen) return;
+    if (!isMobileMenuOpen) {
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        menuButtonRef.current?.focus();
+      }
+      return;
+    }
+
+    wasOpenRef.current = true;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    firstMobileLinkRef.current?.focus();
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsMobileMenuOpen(false);
+        return;
+      }
+
+      if (event.key === 'Tab' && headerRef.current) {
+        const focusable = Array.from(
+          headerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusable.length === 0) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+
+        if (event.shiftKey && (active === first || !headerRef.current.contains(active))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (active === last || !headerRef.current.contains(active))) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
+
     const desktopQuery = window.matchMedia('(min-width: 1024px)');
     const handleViewportChange = (event: MediaQueryListEvent) => {
       if (event.matches) {
         setIsMobileMenuOpen(false);
       }
     };
-    document.body.style.overflow = 'hidden';
+
     window.addEventListener('keydown', handleKeyDown);
     desktopQuery.addEventListener('change', handleViewportChange);
+
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
       desktopQuery.removeEventListener('change', handleViewportChange);
     };
@@ -83,6 +125,7 @@ export function Navbar({onOpenInquiry}: NavbarProps) {
 
   return (
     <header
+      ref={headerRef}
       className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
         isScrolled
           ? 'border-b border-[#F5F3EF]/[0.08] bg-[#0B0B0D]/92 backdrop-blur-md'
@@ -139,6 +182,7 @@ export function Navbar({onOpenInquiry}: NavbarProps) {
           </button>
 
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
             aria-expanded={isMobileMenuOpen}
@@ -171,9 +215,10 @@ export function Navbar({onOpenInquiry}: NavbarProps) {
                 return (
                   <a
                     key={link.id}
+                    ref={idx === 0 ? firstMobileLinkRef : undefined}
                     href={link.href}
                     onClick={handleNavClick}
-                    className={`flex min-h-[54px] items-center justify-between py-3 text-lg font-medium transition-colors ${
+                    className={`flex min-h-[54px] items-center justify-between rounded-sm py-3 px-2 -mx-2 text-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A45C] ${
                       isActive ? 'text-[#C9A45C]' : 'text-[#F5F3EF] hover:text-[#C9A45C]'
                     }`}
                   >
@@ -193,7 +238,7 @@ export function Navbar({onOpenInquiry}: NavbarProps) {
                   setIsMobileMenuOpen(false);
                   onOpenInquiry();
                 }}
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-sm bg-[#C9A45C] px-6 py-3 text-sm font-semibold text-[#0B0B0D] transition-colors hover:bg-[#E2C686] cursor-pointer"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-sm bg-[#C9A45C] px-6 py-3 text-sm font-semibold text-[#0B0B0D] transition-colors hover:bg-[#E2C686] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A45C] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0D] cursor-pointer"
               >
                 <span>Let&apos;s Work Together</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

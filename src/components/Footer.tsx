@@ -1,11 +1,12 @@
 import {ArrowUp} from 'lucide-react';
-import {SITE_INFO, SOCIAL_LINKS} from '../data/portfolioData';
+import {ACTIVE_SOCIAL_LINKS, SITE_INFO} from '../data/portfolioData';
 import {MonogramLogo} from './MonogramLogo';
 import {NAV_LINKS} from './Navbar';
 
 export function Footer() {
   const scrollToTop = () => {
-    window.scrollTo({top: 0, behavior: 'smooth'});
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth'});
   };
 
   return (
@@ -49,8 +50,8 @@ export function Footer() {
                 Connect
               </h2>
               <ul className="mt-4 space-y-2.5 text-sm text-[#A1A1AA]">
-                {SOCIAL_LINKS.map((link) => {
-                  const isExternal = !link.isPlaceholder && link.href.startsWith('http');
+                {ACTIVE_SOCIAL_LINKS.map((link) => {
+                  const isExternal = link.href.startsWith('http');
                   return (
                     <li key={link.id}>
                       <a

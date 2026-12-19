@@ -12,7 +12,12 @@ import {
   MessageCircle,
   Send,
 } from 'lucide-react';
-import {SITE_INFO, SOCIAL_LINKS, type SocialLinkItem} from '../data/portfolioData';
+import {
+  ACTIVE_SOCIAL_LINKS,
+  CONTACT_FORM_CONFIG,
+  SITE_INFO,
+  type SocialLinkItem,
+} from '../data/portfolioData';
 import {useScrollReveal} from '../hooks/useScrollReveal';
 
 interface ContactSectionProps {
@@ -36,6 +41,8 @@ interface FormErrors {
   message?: string;
 }
 
+type SubmitOutcome = 'idle' | 'sent' | 'mailto_ready';
+
 function renderSocialIcon(id: SocialLinkItem['id']) {
   switch (id) {
     case 'email':
@@ -51,6 +58,15 @@ function renderSocialIcon(id: SocialLinkItem['id']) {
   }
 }
 
+function buildMailtoHref(data: FormState): string {
+  const body = `Hi Muharami,\n\n${data.message.trim()}\n\n—\n${data.name.trim()}\n${data.email.trim()}`;
+  const params = new URLSearchParams({
+    subject: data.subject.trim(),
+    body,
+  });
+  return `mailto:${SITE_INFO.email}?${params.toString().replace(/\+/g, '%20')}`;
+}
+
 export function ContactSection({inquiryRequest}: ContactSectionProps) {
   const {ref, isVisible} = useScrollReveal<HTMLElement>();
   const [formData, setFormData] = useState<FormState>({
@@ -60,17 +76,16 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
     message: '',
   });
   const [errors, setErrors] = useState<FormErrors>({});
+  const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitOutcome, setSubmitOutcome] = useState<SubmitOutcome>('idle');
   const [submittedSnapshot, setSubmittedSnapshot] = useState<FormState | null>(null);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
-  const submitTimerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const hasRemoteEndpoint = Boolean(CONTACT_FORM_CONFIG.endpoint);
 
   useEffect(() => {
     return () => {
-      if (submitTimerRef.current !== null) {
-        window.clearTimeout(submitTimerRef.current);
-      }
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
       }
@@ -81,6 +96,8 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
     if (inquiryRequest.token > 0 && inquiryRequest.subject) {
       setFormData((prev) => ({...prev, subject: inquiryRequest.subject}));
       setSubmittedSnapshot(null);
+      setSubmitOutcome('idle');
+      setSubmitError('');
       setCopyStatus('idle');
       setErrors((prev) => ({...prev, subject: undefined}));
     }
@@ -104,25 +121,57 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
     return nextErrors;
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setSubmitError('');
     const validationErrors = validate(formData);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
       return;
     }
 
-    setIsSubmitting(true);
-    if (submitTimerRef.current !== null) {
-      window.clearTimeout(submitTimerRef.current);
+    const payload = {
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      subject: formData.subject.trim(),
+      message: formData.message.trim(),
+    };
+
+    if (hasRemoteEndpoint) {
+      setIsSubmitting(true);
+      try {
+        const response = await fetch(CONTACT_FORM_CONFIG.endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+          throw new Error('Delivery failed');
+        }
+
+        setSubmittedSnapshot(payload);
+        setSubmitOutcome('sent');
+        setFormData({name: '', email: '', subject: '', message: ''});
+        setCopyStatus('idle');
+      } catch {
+        setSubmitError(
+          `Message could not be sent right now. Please try again or email directly at ${SITE_INFO.email}.`
+        );
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
     }
-    submitTimerRef.current = window.setTimeout(() => {
-      setIsSubmitting(false);
-      setSubmittedSnapshot({...formData});
-      setFormData({name: '', email: '', subject: '', message: ''});
-      setCopyStatus('idle');
-      submitTimerRef.current = null;
-    }, 550);
+
+    // No external form endpoint configured: prepare a real pre-filled email draft via mailto:
+    setSubmittedSnapshot(payload);
+    setSubmitOutcome('mailto_ready');
+    setFormData({name: '', email: '', subject: '', message: ''});
+    setCopyStatus('idle');
   };
 
   const handleCopySummary = async () => {
@@ -154,7 +203,7 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
     >
       <div className="mx-auto max-w-[1240px] px-6 md:px-10">
         <div className="grid gap-14 lg:grid-cols-12 lg:gap-16">
-          {/* Left Column: Intro & Editable Contact Channels */}
+          {/* Left Column: Intro & Verified Contact Channels */}
           <div className="lg:col-span-5">
             <p className="text-sm font-medium text-[#C9A45C]">06. Contact</p>
             <h2
@@ -170,15 +219,15 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
             </p>
 
             <div className="mt-10 divide-y divide-[#F5F3EF]/[0.08] border-t border-b border-[#F5F3EF]/[0.08]">
-              {SOCIAL_LINKS.map((link) => {
-                const isExternal = !link.isPlaceholder && link.href.startsWith('http');
+              {ACTIVE_SOCIAL_LINKS.map((link) => {
+                const isExternal = link.href.startsWith('http');
                 return (
                   <a
                     key={link.id}
                     href={link.href}
                     target={isExternal ? '_blank' : undefined}
                     rel={isExternal ? 'noopener noreferrer' : undefined}
-                    className="group flex min-h-[54px] items-center justify-between gap-4 py-3.5 transition-colors hover:text-[#C9A45C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A45C]"
+                    className="group flex min-h-[56px] items-center justify-between gap-4 py-3.5 transition-colors hover:text-[#C9A45C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A45C]"
                   >
                     <span className="flex items-center gap-3.5">
                       {renderSocialIcon(link.id)}
@@ -186,10 +235,7 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
                         <span className="text-sm font-medium text-[#F5F3EF] transition-colors group-hover:text-[#E2C686]">
                           {link.label}
                         </span>
-                        <span className="text-xs text-[#A1A1AA]">
-                          {link.displayValue}
-                          {link.isPlaceholder ? ' · Editable placeholder' : ''}
-                        </span>
+                        <span className="text-xs text-[#A1A1AA]">{link.displayValue}</span>
                       </span>
                     </span>
                     <ArrowUpRight
@@ -205,16 +251,33 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
           {/* Right Column: Contact Form */}
           <div className="lg:col-span-7">
             <div className="rounded-sm border border-[#F5F3EF]/[0.09] bg-[#151519] p-6 sm:p-8 md:p-10">
-              {submittedSnapshot ? (
+              {submittedSnapshot && submitOutcome !== 'idle' ? (
                 <div className="py-6" role="status" aria-live="polite">
                   <div className="inline-flex h-12 w-12 items-center justify-center rounded-sm border border-[#C9A45C]/40 bg-[#C9A45C]/10 text-[#C9A45C]">
                     <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
                   </div>
+
                   <h3 className="mt-5 font-display text-2xl font-medium text-[#F5F3EF] md:text-3xl">
-                    Message Ready to Send
+                    {submitOutcome === 'sent'
+                      ? 'Message Sent Successfully'
+                      : 'Ready to Send Your Email'}
                   </h3>
+
                   <p className="mt-3 max-w-[54ch] text-[15px] leading-[1.7] text-[#A1A1AA]">
-                    Thank you, <span className="text-[#F5F3EF]">{submittedSnapshot.name}</span>. Your inquiry details have been validated locally. Because this portfolio is currently a static frontend without a connected mail service, please connect Formspree, EmailJS, or your backend route in <code className="text-xs text-[#E2C686]">ContactSection.tsx</code> to receive live submissions.
+                    {submitOutcome === 'sent' ? (
+                      <>
+                        Thank you, <span className="text-[#F5F3EF]">{submittedSnapshot.name}</span>.
+                        Your message has been delivered and I will get back to you at{' '}
+                        <span className="text-[#F5F3EF]">{submittedSnapshot.email}</span>.
+                      </>
+                    ) : (
+                      <>
+                        Thank you, <span className="text-[#F5F3EF]">{submittedSnapshot.name}</span>.
+                        Open your email app below to send this pre-filled message directly to{' '}
+                        <span className="text-[#F5F3EF]">{SITE_INFO.email}</span>, or copy it to
+                        send via your preferred client.
+                      </>
+                    )}
                   </p>
 
                   <div className="mt-6 rounded-sm border border-[#F5F3EF]/[0.08] bg-[#0B0B0D] p-5 text-sm leading-[1.7] text-[#A1A1AA]">
@@ -227,10 +290,24 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
                   </div>
 
                   <div className="mt-7 flex flex-wrap items-center gap-3">
+                    {submitOutcome === 'mailto_ready' && (
+                      <a
+                        href={buildMailtoHref(submittedSnapshot)}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-[#C9A45C] px-5 py-2.5 text-sm font-semibold text-[#0B0B0D] transition-colors hover:bg-[#E2C686]"
+                      >
+                        <Mail className="h-4 w-4" aria-hidden="true" />
+                        <span>Open in Email App</span>
+                      </a>
+                    )}
+
                     <button
                       type="button"
                       onClick={handleCopySummary}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-[#C9A45C] px-5 py-2.5 text-sm font-semibold text-[#0B0B0D] transition-colors hover:bg-[#E2C686] cursor-pointer"
+                      className={`inline-flex min-h-[44px] items-center gap-2 rounded-sm px-5 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
+                        submitOutcome === 'sent'
+                          ? 'bg-[#C9A45C] font-semibold text-[#0B0B0D] hover:bg-[#E2C686]'
+                          : 'border border-[#F5F3EF]/20 text-[#F5F3EF] hover:border-[#C9A45C] hover:text-[#C9A45C]'
+                      }`}
                     >
                       {copyStatus === 'copied' ? (
                         <>
@@ -249,6 +326,7 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
                       type="button"
                       onClick={() => {
                         setSubmittedSnapshot(null);
+                        setSubmitOutcome('idle');
                         setCopyStatus('idle');
                       }}
                       className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#F5F3EF]/20 px-5 py-2.5 text-sm font-medium text-[#F5F3EF] transition-colors hover:border-[#C9A45C] hover:text-[#C9A45C] cursor-pointer"
@@ -259,7 +337,8 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
 
                   {copyStatus === 'error' && (
                     <p className="mt-3 text-xs text-red-300" role="alert">
-                      Clipboard access was blocked by your browser. Please select and copy your details manually.
+                      Clipboard access was blocked by your browser. Please select and copy your
+                      details manually.
                     </p>
                   )}
                 </div>
@@ -286,7 +365,7 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
                         placeholder="Your name"
                         aria-invalid={Boolean(errors.name)}
                         aria-describedby={errors.name ? 'contact-name-error' : undefined}
-                        className={`min-h-[46px] w-full rounded-sm border bg-[#0B0B0D] px-4 py-3 text-sm text-[#F5F3EF] placeholder-[#A1A1AA]/55 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C9A45C] ${
+                        className={`min-h-[46px] w-full rounded-sm border bg-[#0B0B0D] px-4 py-3 text-sm text-[#F5F3EF] placeholder-[#A1A1AA]/80 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C9A45C] ${
                           errors.name
                             ? 'border-red-400/70'
                             : 'border-[#F5F3EF]/12 focus-visible:border-[#C9A45C]'
@@ -295,6 +374,7 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
                       {errors.name && (
                         <p
                           id="contact-name-error"
+                          role="alert"
                           className="mt-2 flex items-center gap-1.5 text-xs text-red-300"
                         >
                           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -323,7 +403,7 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
                         placeholder="you@example.com"
                         aria-invalid={Boolean(errors.email)}
                         aria-describedby={errors.email ? 'contact-email-error' : undefined}
-                        className={`min-h-[46px] w-full rounded-sm border bg-[#0B0B0D] px-4 py-3 text-sm text-[#F5F3EF] placeholder-[#A1A1AA]/55 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C9A45C] ${
+                        className={`min-h-[46px] w-full rounded-sm border bg-[#0B0B0D] px-4 py-3 text-sm text-[#F5F3EF] placeholder-[#A1A1AA]/80 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C9A45C] ${
                           errors.email
                             ? 'border-red-400/70'
                             : 'border-[#F5F3EF]/12 focus-visible:border-[#C9A45C]'
@@ -332,6 +412,7 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
                       {errors.email && (
                         <p
                           id="contact-email-error"
+                          role="alert"
                           className="mt-2 flex items-center gap-1.5 text-xs text-red-300"
                         >
                           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -360,7 +441,7 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
                       placeholder="Website project, brand identity, remote role, or collaboration"
                       aria-invalid={Boolean(errors.subject)}
                       aria-describedby={errors.subject ? 'contact-subject-error' : undefined}
-                      className={`min-h-[46px] w-full rounded-sm border bg-[#0B0B0D] px-4 py-3 text-sm text-[#F5F3EF] placeholder-[#A1A1AA]/55 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C9A45C] ${
+                      className={`min-h-[46px] w-full rounded-sm border bg-[#0B0B0D] px-4 py-3 text-sm text-[#F5F3EF] placeholder-[#A1A1AA]/80 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C9A45C] ${
                         errors.subject
                           ? 'border-red-400/70'
                           : 'border-[#F5F3EF]/12 focus-visible:border-[#C9A45C]'
@@ -369,6 +450,7 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
                     {errors.subject && (
                       <p
                         id="contact-subject-error"
+                        role="alert"
                         className="mt-2 flex items-center gap-1.5 text-xs text-red-300"
                       >
                         <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -396,7 +478,7 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
                       placeholder="Tell me about your goals, timeline, and what you would like to create together."
                       aria-invalid={Boolean(errors.message)}
                       aria-describedby={errors.message ? 'contact-message-error' : undefined}
-                      className={`w-full resize-y rounded-sm border bg-[#0B0B0D] px-4 py-3 text-sm leading-[1.65] text-[#F5F3EF] placeholder-[#A1A1AA]/55 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C9A45C] ${
+                      className={`w-full resize-y rounded-sm border bg-[#0B0B0D] px-4 py-3 text-sm leading-[1.65] text-[#F5F3EF] placeholder-[#A1A1AA]/80 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C9A45C] ${
                         errors.message
                           ? 'border-red-400/70'
                           : 'border-[#F5F3EF]/12 focus-visible:border-[#C9A45C]'
@@ -405,6 +487,7 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
                     {errors.message && (
                       <p
                         id="contact-message-error"
+                        role="alert"
                         className="mt-2 flex items-center gap-1.5 text-xs text-red-300"
                       >
                         <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -413,17 +496,35 @@ export function ContactSection({inquiryRequest}: ContactSectionProps) {
                     )}
                   </div>
 
+                  {submitError && (
+                    <p
+                      className="flex items-start gap-2 rounded-sm border border-red-400/40 bg-red-950/30 p-3.5 text-xs leading-[1.6] text-red-200"
+                      role="alert"
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{submitError}</span>
+                    </p>
+                  )}
+
                   <div className="flex flex-col items-start justify-between gap-4 pt-1 sm:flex-row sm:items-center">
                     <button
                       type="submit"
                       disabled={isSubmitting}
                       className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-sm bg-[#C9A45C] px-7 py-3 text-sm font-semibold text-[#0B0B0D] transition-colors hover:bg-[#E2C686] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A45C] focus-visible:ring-offset-2 focus-visible:ring-offset-[#151519] disabled:opacity-70 cursor-pointer"
                     >
-                      <span>{isSubmitting ? 'Preparing Message...' : 'Send Message'}</span>
+                      <span>
+                        {isSubmitting
+                          ? 'Sending Message...'
+                          : hasRemoteEndpoint
+                            ? 'Send Message'
+                            : 'Prepare Message'}
+                      </span>
                       <Send className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <p className="text-xs text-[#A1A1AA]">
-                      Form validation active · Connect an email endpoint before launch
+                      {hasRemoteEndpoint
+                        ? 'Direct message delivery enabled'
+                        : 'Prepares a direct email draft to muharamikapera@gmail.com'}
                     </p>
                   </div>
                 </form>

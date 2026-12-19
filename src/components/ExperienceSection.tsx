@@ -24,7 +24,7 @@ export function ExperienceSection() {
               Experience &amp; Education
             </h2>
             <p className="mt-5 text-[15px] leading-[1.7] text-[#A1A1AA]">
-              An overview of academic foundations, hands-on creative initiatives, and ongoing technical learning. All entries are structured for easy updates as milestones progress.
+              An overview of academic foundations, hands-on creative initiatives, and ongoing technical learning across web and visual design.
             </p>
           </div>
 
@@ -52,11 +52,6 @@ export function ExperienceSection() {
                     <p className="mt-3.5 text-[15px] leading-[1.7] text-[#A1A1AA]">
                       {entry.description}
                     </p>
-                    {entry.isEditableNote && (
-                      <p className="mt-3 text-xs text-[#A1A1AA]/75">
-                        Note: {entry.isEditableNote}
-                      </p>
-                    )}
                   </div>
                 </li>
               ))}

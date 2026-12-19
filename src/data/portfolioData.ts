@@ -1,8 +1,13 @@
 /**
  * Central editable portfolio content file.
  * Update personal details, links, images, projects, services, and timeline entries here.
- * Any value marked with `isPlaceholder: true` should be replaced with your verified contact details before publishing.
+ * Set `isPlaceholder: false` on any social link once you add its real URL so it appears publicly.
  */
+
+import heroPortraitImage from '../assets/images/hero_portrait_mk_1797695052995.jpg';
+import foundixImage from '../assets/images/project_foundix_1797695055510.jpg';
+import kazilinkImage from '../assets/images/project_kazilink_1797695053902.jpg';
+import muhgraphixImage from '../assets/images/project_muhgraphix_1797695055164.jpg';
 
 export type ProjectCategory = 'all' | 'web' | 'branding';
 
@@ -46,7 +51,6 @@ export interface TimelineEntry {
   organization: string;
   timeframe: string;
   description: string;
-  isEditableNote?: string;
 }
 
 export interface SocialLinkItem {
@@ -61,15 +65,25 @@ export const SITE_INFO = {
   initials: 'MK',
   fullName: 'Muharami Kapera',
   title: 'Web Designer & Graphic Designer',
+  email: 'muharamikapera@gmail.com',
   heroHeadline: 'Designing Digital Experiences That Make Brands Stand Out.',
   heroSupportingText:
     "I'm Muharami Kapera, a Web Designer and Graphic Designer passionate about building beautiful digital experiences and meaningful visual identities.",
-  availabilityNote: 'Available for international freelance projects, remote roles, and creative collaborations.',
+  availabilityNote:
+    'Available for international freelance projects, remote roles, and creative collaborations.',
   locationLabel: 'Based in Tanzania · Working Worldwide',
-  portraitImage: '/src/assets/images/hero_portrait_mk_1797695052995.jpg',
-  portraitAlt: 'Editorial studio portrait placeholder for Muharami Kapera',
-  portraitReplaceHint: 'Replace portrait image in src/data/portfolioData.ts',
+  portraitImage: heroPortraitImage,
+  portraitAlt: 'Editorial studio portrait for Muharami Kapera',
   copyrightYear: new Date().getFullYear(),
+};
+
+/**
+ * Set VITE_CONTACT_FORM_ENDPOINT in your hosting environment (e.g. a Formspree endpoint URL)
+ * to enable direct background form submissions. Without it, the form gracefully opens a
+ * pre-filled email draft via mailto: and lets visitors copy their message summary.
+ */
+export const CONTACT_FORM_CONFIG = {
+  endpoint: (import.meta.env.VITE_CONTACT_FORM_ENDPOINT as string | undefined)?.trim() || '',
 };
 
 export const ABOUT_CONTENT = {
@@ -82,32 +96,38 @@ export const ABOUT_CONTENT = {
     {
       index: '01',
       title: 'Creative Problem-Solving',
-      description: 'Approaching design challenges by understanding the audience, clarifying objectives, and building focused visual solutions.',
+      description:
+        'Approaching design challenges by understanding the audience, clarifying objectives, and building focused visual solutions.',
     },
     {
       index: '02',
       title: 'Visual Communication',
-      description: 'Organizing typography, imagery, hierarchy, and color so every piece communicates with quiet precision and intent.',
+      description:
+        'Organizing typography, imagery, hierarchy, and color so every piece communicates with quiet precision and intent.',
     },
     {
       index: '03',
       title: 'Website Design',
-      description: 'Designing clean, responsive websites structured to look refined and perform seamlessly across desktop, tablet, and mobile.',
+      description:
+        'Designing clean, responsive websites structured to look refined and perform seamlessly across desktop, tablet, and mobile.',
     },
     {
       index: '04',
       title: 'Brand Identity',
-      description: 'Developing distinctive logos, visual systems, and guidelines that help emerging initiatives and businesses stand apart.',
+      description:
+        'Developing distinctive logos, visual systems, and guidelines that help emerging initiatives and businesses stand apart.',
     },
     {
       index: '05',
       title: 'Digital Product Development',
-      description: 'Bridging visual design with modern frontend technologies to bring concepts and startup platforms to life.',
+      description:
+        'Bridging visual design with modern frontend technologies to bring concepts and startup platforms to life.',
     },
     {
       index: '06',
       title: 'Continuous Learning & Innovation',
-      description: 'Actively sharpening technical fluency across modern web workflows, digital tools, and emerging creative practices.',
+      description:
+        'Actively sharpening technical fluency across modern web workflows, digital tools, and emerging creative practices.',
     },
   ],
 };
@@ -117,7 +137,8 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
     id: 'web-design',
     index: '01',
     title: 'Web Design',
-    description: 'Interfaces and frontends built for clarity, responsiveness, and strong visual hierarchy.',
+    description:
+      'Interfaces and frontends built for clarity, responsiveness, and strong visual hierarchy.',
     skills: [
       'Responsive website design',
       'UI/UX design',
@@ -131,7 +152,8 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
     id: 'graphic-design',
     index: '02',
     title: 'Graphic Design',
-    description: 'Brand systems and visual assets designed for digital consistency and recognition.',
+    description:
+      'Brand systems and visual assets designed for digital consistency and recognition.',
     skills: [
       'Adobe Photoshop',
       'Canva',
@@ -145,7 +167,8 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
     id: 'digital-tech',
     index: '03',
     title: 'Digital & Technology',
-    description: 'Technical foundations and modern workflows that support creative execution.',
+    description:
+      'Technical foundations and modern workflows that support creative execution.',
     skills: [
       'Python fundamentals',
       'AI-assisted development',
@@ -157,7 +180,8 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
 ];
 
 /**
- * Add new projects by appending an object following the ProjectItem interface below.
+ * Add new projects by importing their image at the top of this file and
+ * appending an object following the ProjectItem interface below.
  */
 export const PROJECTS: ProjectItem[] = [
   {
@@ -176,7 +200,7 @@ export const PROJECTS: ProjectItem[] = [
       'Visual identity alignment for technology positioning',
     ],
     technologies: ['Web Design', 'UI/UX', 'Frontend Development', 'Brand Direction'],
-    image: '/src/assets/images/project_foundix_1797695055510.jpg',
+    image: foundixImage,
     imageAlt: 'Foundix dark technology startup website showcase on matte black laptop',
     liveUrl: 'https://foundix-website.muharamikapera.workers.dev/',
   },
@@ -196,7 +220,7 @@ export const PROJECTS: ProjectItem[] = [
       'Opportunity discovery experience',
     ],
     technologies: ['Product Design', 'UI/UX', 'React', 'TypeScript'],
-    image: '/src/assets/images/project_kazilink_1797695053902.jpg',
+    image: kazilinkImage,
     imageAlt: 'KaziLink digital opportunities platform preview on tablet and smartphone',
   },
   {
@@ -215,7 +239,7 @@ export const PROJECTS: ProjectItem[] = [
       'Brand stationery & presentation assets',
     ],
     technologies: ['Brand Identity', 'Logo Design', 'Adobe Photoshop', 'Canva'],
-    image: '/src/assets/images/project_muhgraphix_1797695055164.jpg',
+    image: muhgraphixImage,
     imageAlt: 'MuhGraphix luxury brand identity flatlay with stationery and gold foil details',
   },
 ];
@@ -278,8 +302,8 @@ export const SERVICES: ServiceItem[] = [
 ];
 
 /**
- * Edit this array to add confirmed dates, roles, certificates, or workshops.
- * Intentionally avoids fabricated graduation status, dates, or employers.
+ * Update timeframe values or add completed courses, roles, and dates here as milestones are confirmed.
+ * Deliberately excludes unverified graduation dates, employment titles, or certificates.
  */
 export const TIMELINE_ENTRIES: TimelineEntry[] = [
   {
@@ -287,70 +311,73 @@ export const TIMELINE_ENTRIES: TimelineEntry[] = [
     type: 'Education',
     title: 'Telecommunication Engineering Studies',
     organization: 'Mbeya University of Science and Technology',
-    timeframe: 'Dates editable',
+    timeframe: 'Higher Education',
     description:
       'Academic studies in Telecommunication Engineering building analytical thinking, technical troubleshooting discipline, and strong foundations in digital systems.',
-    isEditableNote: 'Update study dates or status in src/data/portfolioData.ts',
   },
   {
     id: 'practical-design-practice',
     type: 'Experience',
     title: 'Independent Web & Graphic Design Practice',
-    organization: 'MuhGraphix & Foundix Initiatives',
-    timeframe: 'Ongoing · Editable',
+    organization: 'Foundix, KaziLink & MuhGraphix',
+    timeframe: 'Current Focus',
     description:
       'Hands-on work spanning visual communication, brand identity systems, responsive website design, and early-stage digital product initiatives including Foundix and KaziLink.',
-    isEditableNote: 'Replace or expand with client roles and confirmed timeframes',
   },
   {
     id: 'technical-training',
     type: 'Training',
-    title: 'Web Development, UI/UX & Digital Workflow Training',
-    organization: 'Editable Training Entry',
-    timeframe: 'Add dates',
+    title: 'Web Development & Visual Design Foundations',
+    organization: 'Self-Directed Study & Applied Projects',
+    timeframe: 'Continuous Learning',
     description:
-      'Continuous self-directed and practical learning across responsive web design, React, TypeScript, WordPress, Python fundamentals, and AI-assisted development workflows.',
-    isEditableNote: 'Add specific certifications or courses as completed',
+      'Ongoing practical skill development across responsive web design, UI/UX principles, React, TypeScript, WordPress, Python fundamentals, and AI-assisted development workflows.',
   },
 ];
 
 /**
- * Replace placeholder hrefs and display values with your real verified contact channels.
+ * Verified links are displayed automatically.
+ * Add your WhatsApp (https://wa.me/YOURNUMBER), LinkedIn, and Instagram URLs below
+ * and switch `isPlaceholder` to `false` to publish them on the site.
  */
 export const SOCIAL_LINKS: SocialLinkItem[] = [
   {
     id: 'email',
     label: 'Email',
-    displayValue: 'Add your email address',
-    href: '#contact',
-    isPlaceholder: true,
+    displayValue: 'muharamikapera@gmail.com',
+    href: 'mailto:muharamikapera@gmail.com',
+    isPlaceholder: false,
+  },
+  {
+    id: 'github',
+    label: 'GitHub',
+    displayValue: 'github.com/MuhTech',
+    href: 'https://github.com/MuhTech',
+    isPlaceholder: false,
   },
   {
     id: 'whatsapp',
     label: 'WhatsApp',
     displayValue: 'Add your WhatsApp link',
-    href: '#contact',
-    isPlaceholder: true,
-  },
-  {
-    id: 'github',
-    label: 'GitHub',
-    displayValue: 'github.com/your-username',
-    href: '#contact',
+    href: '',
     isPlaceholder: true,
   },
   {
     id: 'linkedin',
     label: 'LinkedIn',
     displayValue: 'linkedin.com/in/your-profile',
-    href: '#contact',
+    href: '',
     isPlaceholder: true,
   },
   {
     id: 'instagram',
     label: 'Instagram',
     displayValue: '@your-handle',
-    href: '#contact',
+    href: '',
     isPlaceholder: true,
   },
 ];
+
+export const ACTIVE_SOCIAL_LINKS = SOCIAL_LINKS.filter(
+  (link) => !link.isPlaceholder && Boolean(link.href)
+);

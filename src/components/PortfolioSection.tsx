@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useRef, useState, type KeyboardEvent} from 'react';
 import {ArrowUpRight} from 'lucide-react';
 import {PROJECTS, type ProjectCategory, type ProjectItem} from '../data/portfolioData';
 import {useScrollReveal} from '../hooks/useScrollReveal';
@@ -18,12 +18,34 @@ interface PortfolioSectionProps {
 export function PortfolioSection({onInquire}: PortfolioSectionProps) {
   const [activeFilter, setActiveFilter] = useState<ProjectCategory>('all');
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const {ref, isVisible} = useScrollReveal<HTMLElement>();
 
   const filteredProjects =
     activeFilter === 'all'
       ? PROJECTS
       : PROJECTS.filter((project) => project.category === activeFilter);
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const lastIndex = FILTER_OPTIONS.length - 1;
+    let nextIndex: number | null = null;
+
+    if (event.key === 'ArrowRight') {
+      nextIndex = index === lastIndex ? 0 : index + 1;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = index === 0 ? lastIndex : index - 1;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = lastIndex;
+    }
+
+    if (nextIndex !== null) {
+      event.preventDefault();
+      setActiveFilter(FILTER_OPTIONS[nextIndex].id);
+      tabRefs.current[nextIndex]?.focus();
+    }
+  };
 
   return (
     <section
@@ -46,21 +68,27 @@ export function PortfolioSection({onInquire}: PortfolioSectionProps) {
             </h2>
           </div>
 
-          {/* Interactive category filter controls */}
+          {/* Interactive category filter controls (ARIA tabs pattern) */}
           <div
             role="tablist"
             aria-label="Filter projects by category"
             className="inline-flex w-fit flex-wrap items-center gap-1 rounded-sm border border-[#F5F3EF]/10 bg-[#0B0B0D] p-1"
           >
-            {FILTER_OPTIONS.map((option) => {
+            {FILTER_OPTIONS.map((option, index) => {
               const isActive = activeFilter === option.id;
               return (
                 <button
                   key={option.id}
+                  id={`project-tab-${option.id}`}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
                   aria-controls="projects-panel"
+                  tabIndex={isActive ? 0 : -1}
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
                   onClick={() => setActiveFilter(option.id)}
                   className={`min-h-[36px] rounded-sm px-4 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A45C] cursor-pointer ${
                     isActive
@@ -79,6 +107,7 @@ export function PortfolioSection({onInquire}: PortfolioSectionProps) {
         <div
           id="projects-panel"
           role="tabpanel"
+          aria-labelledby={`project-tab-${activeFilter}`}
           className={`mt-12 grid gap-8 ${
             filteredProjects.length === 1 ? 'lg:grid-cols-1' : 'lg:grid-cols-2'
           }`}
