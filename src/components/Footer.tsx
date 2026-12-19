@@ -28,9 +28,9 @@ export function Footer() {
 
           <div className="flex flex-wrap gap-x-16 gap-y-8">
             <div>
-              <h2 className="text-xs font-semibold tracking-[0.04em] text-[#C9A45C]">
+              <h3 className="text-xs font-semibold tracking-[0.04em] text-[#C9A45C]">
                 Navigation
-              </h2>
+              </h3>
               <ul className="mt-4 space-y-2.5 text-sm text-[#A1A1AA]">
                 {NAV_LINKS.map((link) => (
                   <li key={link.id}>
@@ -46,9 +46,9 @@ export function Footer() {
             </div>
 
             <div>
-              <h2 className="text-xs font-semibold tracking-[0.04em] text-[#C9A45C]">
+              <h3 className="text-xs font-semibold tracking-[0.04em] text-[#C9A45C]">
                 Connect
-              </h2>
+              </h3>
               <ul className="mt-4 space-y-2.5 text-sm text-[#A1A1AA]">
                 {ACTIVE_SOCIAL_LINKS.map((link) => {
                   const isExternal = link.href.startsWith('http');

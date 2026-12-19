@@ -4,10 +4,10 @@
  * Set `isPlaceholder: false` on any social link once you add its real URL so it appears publicly.
  */
 
-import heroPortraitImage from '../assets/images/hero_portrait_mk_1797695052995.jpg';
-import foundixImage from '../assets/images/project_foundix_1797695055510.jpg';
-import kazilinkImage from '../assets/images/project_kazilink_1797695053902.jpg';
-import muhgraphixImage from '../assets/images/project_muhgraphix_1797695055164.jpg';
+import heroPortraitImage from '../assets/images/hero_portrait_mk_1797695052995.webp';
+import foundixImage from '../assets/images/project_foundix_1797695055510.webp';
+import kazilinkImage from '../assets/images/project_kazilink_1797695053902.webp';
+import muhgraphixImage from '../assets/images/project_muhgraphix_1797695055164.webp';
 
 export type ProjectCategory = 'all' | 'web' | 'branding';
 
